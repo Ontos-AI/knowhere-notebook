@@ -6,7 +6,7 @@ vi.mock("next/server", () => ({
   connection: async () => {},
 }))
 
-import { LoginContent } from "./page";
+import { LoginContent } from "./login-content";
 
 describe("LoginPage", () => {
   const originalDashboardOrigin = process.env.DASHBOARD_ORIGIN;
