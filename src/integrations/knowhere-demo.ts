@@ -2,6 +2,7 @@ import "server-only"
 
 import { Effect, Schema } from "effect"
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "@effect/platform"
+import { logger } from "@/lib/logger"
 
 export type DemoCitation = {
   readonly demoSourceId: string
@@ -219,6 +220,7 @@ type OfficialLibrarySourceResponse = {
 }
 
 const DEFAULT_KNOWHERE_BASE_URL = "https://api.knowhereto.ai"
+const DEMO_CATALOG_TIMEOUT_MS = 3_000
 
 const emptyCatalog: DemoCatalog = {
   sources: [],
@@ -330,7 +332,11 @@ function readDemoSourceFallback(
 // ---------------------------------------------------------------------------
 
 async function fetchCatalog(): Promise<DemoCatalog> {
-  return Effect.runPromise(fetchCatalogEffect().pipe(Effect.provide(FetchHttpClient.layer), Effect.provideService(FetchHttpClient.RequestInit, { cache: "no-store" })))
+  return Effect.runPromise(fetchCatalogEffect().pipe(
+    Effect.provide(FetchHttpClient.layer),
+    Effect.provideService(FetchHttpClient.RequestInit, { cache: "no-store" }),
+    Effect.timeout(DEMO_CATALOG_TIMEOUT_MS),
+  ))
 }
 
 async function fetchOptionalCatalog(
@@ -338,7 +344,11 @@ async function fetchOptionalCatalog(
 ): Promise<DemoCatalog> {
   return Effect.runPromise(
     Effect.tryPromise(() => (fetcher ?? fetchCatalog)()).pipe(
-      Effect.orElseSucceed(() => emptyCatalog),
+      Effect.timeout(DEMO_CATALOG_TIMEOUT_MS),
+      Effect.catchAll((error) => Effect.sync(() => {
+        logger.warn("demo catalog: using empty catalog", { reason: error._tag })
+        return emptyCatalog
+      })),
     ),
   )
 }

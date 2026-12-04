@@ -44,6 +44,7 @@ import { notebookRequestContext } from "./request-context"
 import { workspaceClientCache } from "./client-cache"
 
 type WorkspaceShellInitialState = {
+  readonly demoCatalogUnavailable?: boolean
   readonly activeChatThreadId?: string | null
   readonly chatMessages?: ChatMessageView[]
   readonly chatThreads?: ReturnType<typeof toChatThreadView>[]
@@ -200,7 +201,7 @@ export const loadWorkspaceShellInitialStateEffect = (
           context: workspaceInitialStateContext,
           operation: "fetchDemoCatalog",
         },
-        () => deps.fetchDemoCatalog(),
+        () => knowhereDemoApi.fetchOptionalCatalog(deps.fetchDemoCatalog),
       )
       const guestContext = yield* effectOperation.tryPromise(
         {
@@ -235,6 +236,7 @@ export const loadWorkspaceShellInitialStateEffect = (
 
       return {
         isGuest: true,
+        ...(demoCatalog.sources.length === 0 ? { demoCatalogUnavailable: true } : {}),
         officialLibrarySources: toOfficialLibrarySourceViews(demoCatalog),
         folders: [],
         sources: demoCatalog.sources.map(demoView.toSourceView),

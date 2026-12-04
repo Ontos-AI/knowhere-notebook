@@ -64,7 +64,9 @@ const listSourcesEffect = (
   Effect.gen(function* () {
     const user = yield* Effect.tryPromise(() => deps.getCurrentUser())
     if (!user) {
-      const catalog = yield* Effect.tryPromise(() => deps.demoApi.fetchCatalog())
+      const catalog = yield* Effect.tryPromise(() =>
+        knowhereDemoApi.fetchOptionalCatalog(deps.demoApi.fetchCatalog),
+      )
       return routeResult.ok({
         sources: catalog.sources.map(demoView.toSourceView),
       })

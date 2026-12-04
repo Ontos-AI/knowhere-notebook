@@ -30,6 +30,22 @@ describe("loadWorkspaceShellInitialState", () => {
     process.env.DASHBOARD_ORIGIN = originalDashboardOrigin
   })
 
+  it("keeps the guest workspace and login available when the demo catalog is invalid", async () => {
+    const state = await loadWorkspaceShellInitialState(createDependencies({
+      getOptionalAuthenticated: vi.fn(async () => null),
+      fetchDemoCatalog: vi.fn(async () => {
+        throw new Error("Expected non-empty string from Knowhere demo API.")
+      }),
+    }))
+
+    expect(state).toMatchObject({
+      isGuest: true,
+      loginUrl: expect.any(String),
+      sources: [],
+      demoCatalogUnavailable: true,
+    })
+  })
+
   it("returns guest demo state from the Knowhere demo API only", async () => {
     const deps = createDependencies({
       getOptionalAuthenticated: vi.fn(async () => null),

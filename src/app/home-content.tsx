@@ -8,7 +8,16 @@ import { logger } from "@/lib/logger"
 export async function HomeContent() {
   await connection()
   const initialState = await loadWorkspaceInitialState()
-  return <WorkspaceShell {...initialState} />
+  return (
+    <>
+      {initialState.demoCatalogUnavailable && (
+        <p role="status" className="bg-muted px-4 py-2 text-sm text-muted-foreground">
+          Sample documents are temporarily unavailable.
+        </p>
+      )}
+      <WorkspaceShell {...initialState} />
+    </>
+  )
 }
 
 async function loadWorkspaceInitialState(): ReturnType<
