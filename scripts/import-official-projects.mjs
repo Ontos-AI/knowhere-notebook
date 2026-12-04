@@ -4,6 +4,7 @@ import { basename, dirname, extname, resolve } from "node:path"
 import { BlobNotFoundError, head, put } from "@vercel/blob"
 
 const REQUIRED_COUNTS = { research: 5, financial: 15 }
+const MULTIPART_UPLOAD_THRESHOLD_BYTES = 100_000_000
 const [action, manifestPath] = process.argv.slice(2)
 const { NOTEBOOK_PUBLIC_URL, NOTEBOOK_OFFICIAL_PROJECTS_PUBLISH_TOKEN } = process.env
 
@@ -48,8 +49,13 @@ async function stage(manifestFile) {
     const fileName = basename(entry.file)
     const pathname = `source-uploads/official-${entry.projectKey}-${entry.sha256}/document${extname(fileName).toLowerCase()}`
     const blob = await head(pathname).catch((error) => {
-      if (error instanceof BlobNotFoundError) return put(pathname, contents, { access: "public", contentType: entry.mimeType, addRandomSuffix: false })
-      throw error
+      if (!(error instanceof BlobNotFoundError)) throw error
+      return put(pathname, contents, {
+        access: "public",
+        contentType: entry.mimeType,
+        addRandomSuffix: false,
+        multipart: contents.length > MULTIPART_UPLOAD_THRESHOLD_BYTES,
+      })
     })
     const result = await submit({
       action: "import", projectKey: entry.projectKey, hipoSourceId: entry.hipoSourceId, sha256: entry.sha256,
