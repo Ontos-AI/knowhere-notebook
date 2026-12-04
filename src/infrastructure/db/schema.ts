@@ -35,8 +35,8 @@ import {
  */
 
 /**
- * One workspace per user for the MVP. `user_id` is the Dashboard user id
- * as returned by `users.getCurrentUser` (not a Notebook-local id).
+ * Each Dashboard user has one personal workspace. System-owned official projects
+ * use workspaces without a Dashboard user id.
  *
  * `namespace` is the Knowhere namespace this workspace's sources all live
  * in. It is derived once from the workspace id and never mutated.
@@ -45,7 +45,7 @@ export const workspaces = pgTable(
   "workspaces",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    userId: text("user_id").notNull().unique(),
+    userId: text("user_id").unique(),
     namespace: text("namespace").notNull().unique(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -56,6 +56,12 @@ export const workspaces = pgTable(
 
 export type Workspace = typeof workspaces.$inferSelect;
 export type NewWorkspace = typeof workspaces.$inferInsert;
+
+export const officialProjects = pgTable("official_projects", {
+  key: text("key").primaryKey(),
+  workspaceId: uuid("workspace_id").notNull().unique().references(() => workspaces.id),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+});
 
 /**
  * Notebook-owned folder tree for organizing workspace sources.
@@ -185,6 +191,13 @@ export const sources = pgTable(
 
 export type Source = typeof sources.$inferSelect;
 export type NewSource = typeof sources.$inferInsert;
+
+export const officialProjectImports = pgTable("official_project_imports", {
+  projectKey: text("project_key").notNull().references(() => officialProjects.key),
+  hipoSourceId: text("hipo_source_id").notNull(),
+  sha256: text("sha256").notNull(),
+  sourceId: uuid("source_id").unique().references(() => sources.id),
+}, (table) => [uniqueIndex("official_project_imports_identity_idx").on(table.projectKey, table.hipoSourceId)]);
 
 /**
  * User presentation state for canonical demo sources before they are copied
@@ -333,6 +346,7 @@ export const chatThreads = pgTable(
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
     title: text("title"),
+    officialProjectKey: text("official_project_key").references(() => officialProjects.key),
     demoKey: text("demo_key"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -356,7 +370,9 @@ export const chatThreads = pgTable(
   ],
 );
 
-export type ChatThread = typeof chatThreads.$inferSelect;
+export type ChatThread = Omit<typeof chatThreads.$inferSelect, "officialProjectKey"> & {
+  readonly officialProjectKey?: string | null;
+};
 export type NewChatThread = typeof chatThreads.$inferInsert;
 
 /**

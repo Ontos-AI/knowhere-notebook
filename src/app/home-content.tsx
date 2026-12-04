@@ -4,19 +4,18 @@ import { loadWorkspaceShellInitialState } from "@/domains/workspace/initial-stat
 import { effectOperation } from "@/lib/effect-operation"
 import { summarizeUnknownError } from "@/lib/format-log-value"
 import { logger } from "@/lib/logger"
+import { isOfficialProjectRolloutEnabled } from "@/domains/projects/is-official-project-rollout-enabled"
 
 export async function HomeContent() {
   await connection()
   const initialState = await loadWorkspaceInitialState()
+  const showOfficialProjects: boolean = isOfficialProjectRolloutEnabled()
   return (
-    <>
-      {initialState.demoCatalogUnavailable && (
-        <p role="status" className="bg-muted px-4 py-2 text-sm text-muted-foreground">
-          Sample documents are temporarily unavailable.
-        </p>
-      )}
-      <WorkspaceShell {...initialState} />
-    </>
+    <WorkspaceShell
+      {...initialState}
+      showOfficialProjects={showOfficialProjects}
+      statusMessage={!showOfficialProjects && initialState.demoCatalogUnavailable ? "Sample documents are temporarily unavailable." : undefined}
+    />
   )
 }
 

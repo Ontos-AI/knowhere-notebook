@@ -23,6 +23,7 @@ import {
   type AnalyticsContext,
 } from "@/lib/posthog"
 import { workspaceClient } from "@/domains/workspace/client"
+import type { officialProjectDirectory } from "@/domains/projects/directory"
 import type {
   ChatMessageView,
   ChatThreadView,
@@ -42,6 +43,9 @@ export const DESKTOP_PANEL_MIN_WIDTHS =
   workspaceShellState.minimumDesktopPanelWidths
 
 export type WorkspaceShellProps = {
+  projectKey?: (typeof officialProjectDirectory.keys)[number]
+  showOfficialProjects?: boolean
+  statusMessage?: string
   user?: {
     id: string
     name: string | null
@@ -96,6 +100,9 @@ function WorkspaceShellContent({
   initialPrefetchedChunksBySourceId,
   isGuest = false,
   loginUrl,
+  projectKey,
+  showOfficialProjects = false,
+  statusMessage,
 }: WorkspaceShellProps): ReactElement {
   const [mobilePanel, setMobilePanel] = useState<PanelId>(
     isGuest ? "content" : "chat",
@@ -106,10 +113,11 @@ function WorkspaceShellContent({
     initialSelectedDocumentId: chunkViewDocumentId ?? null,
     initialSources: initialSources ?? [],
     isGuest,
+    hasFixedSources: Boolean(projectKey),
   })
   const folderWorkflow = useWorkspaceFolderWorkflow({
     initialFolders: initialFolders ?? [],
-    isGuest,
+    isGuest: isGuest || Boolean(projectKey),
     onSourceMoved: sourceWorkflow.handleSourceMoved,
   })
   const analyticsContext = useMemo<AnalyticsContext>(
@@ -128,6 +136,7 @@ function WorkspaceShellContent({
     initialChatThreads: initialChatThreads ?? [],
     initialCitationSources: initialCitationSources ?? [],
     isGuest,
+    projectKey,
     sources: sourceWorkflow.sources,
     currentFolderId: folderWorkflow.currentFolderId,
   })
@@ -241,6 +250,9 @@ function WorkspaceShellContent({
       contentView={contentView}
       isCreatingThread={chatWorkflow.isCreatingThread}
       isGuest={isGuest}
+      projectKey={projectKey}
+      showOfficialProjects={showOfficialProjects}
+      statusMessage={statusMessage}
       isSelectedAllChunksLoading={citationFocus.isSelectedAllChunksLoading}
       isSelectedChunksLoading={citationFocus.isSelectedChunksLoading}
       isSelectedChunksLoadingMore={citationFocus.isSelectedChunksLoadingMore}

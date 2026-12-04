@@ -3,6 +3,7 @@ import "server-only"
 import { Effect, Schema } from "effect"
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "@effect/platform"
 import { logger } from "@/lib/logger"
+import { isOfficialProjectRolloutEnabled } from "@/domains/projects/is-official-project-rollout-enabled"
 
 export type DemoCitation = {
   readonly demoSourceId: string
@@ -332,6 +333,7 @@ function readDemoSourceFallback(
 // ---------------------------------------------------------------------------
 
 async function fetchCatalog(): Promise<DemoCatalog> {
+  if (isOfficialProjectRolloutEnabled()) return emptyCatalog
   return Effect.runPromise(fetchCatalogEffect().pipe(
     Effect.provide(FetchHttpClient.layer),
     Effect.provideService(FetchHttpClient.RequestInit, { cache: "no-store" }),
@@ -359,6 +361,7 @@ async function fetchChunkPage(input: {
   readonly pageSize: number
   readonly jobResultId?: string
 }): Promise<DemoChunkPage> {
+  if (isOfficialProjectRolloutEnabled()) throw new KnowhereDemoApiError(410, "The shared demo has been retired.")
   return Effect.runPromise(fetchChunkPageEffect(input).pipe(Effect.provide(FetchHttpClient.layer), Effect.provideService(FetchHttpClient.RequestInit, { cache: "no-store" })))
 }
 

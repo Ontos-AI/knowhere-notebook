@@ -9,6 +9,7 @@ import {
   type AgentTurnInput,
   type HarnessRunResult,
   type KnowhereToolRuntime,
+  type MemoryToolRuntime,
   type ResolveConnectedAssets,
 } from "@/agent-harness"
 import type {
@@ -29,9 +30,13 @@ import { notebookKnowhereTools } from "./knowhere-tools"
 
 const RECENT_CONTEXT_MESSAGE_LIMIT = 8
 const CONTEXT_CONTENT_CHAR_LIMIT = 900
+const emptyMemoryTools: MemoryToolRuntime = {
+  search: async ({ query }) => ({ query, items: [] }),
+}
 
 type GenerateAgenticOutputManifestInput = {
   workspaceId: string
+  skipWorkspaceMemory?: boolean
   question: string
   messages: readonly ChatHistoryMessage[]
   sources: readonly ChatSource[]
@@ -64,7 +69,7 @@ export const generateAgenticOutputManifestEffect = (
       messageCharLength: turn.userText.length,
     })
 
-    const extras = yield* Effect.tryPromise(() =>
+    const [profile, agentFeedbackLessons] = input.skipWorkspaceMemory ? [undefined, undefined] as const : yield* Effect.tryPromise(() =>
       Promise.all([
         getWorkspaceProfile(input.workspaceId),
         searchRelevantAgentFeedback({
@@ -73,7 +78,6 @@ export const generateAgenticOutputManifestEffect = (
         }),
       ]),
     )
-    const [profile, agentFeedbackLessons] = extras
 
     const result = yield* Effect.tryPromise(() =>
       runAgentHarness({
@@ -85,9 +89,7 @@ export const generateAgenticOutputManifestEffect = (
             searchSources: input.searchSources,
             sources: input.sources,
           }),
-        memoryTools: mementoMemoryTools.createRuntime({
-          workspaceId: input.workspaceId,
-        }),
+        memoryTools: input.skipWorkspaceMemory ? emptyMemoryTools : mementoMemoryTools.createRuntime({ workspaceId: input.workspaceId }),
         profile,
         agentFeedbackLessons,
         ...(input.resolveConnectedAssets

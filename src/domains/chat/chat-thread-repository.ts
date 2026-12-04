@@ -34,15 +34,19 @@ type ChatThreadRepository = {
   readonly findThreadInWorkspaceEffect: (
     workspaceId: string,
     threadId: string,
+    officialProjectKey?: string,
   ) => Effect.Effect<ChatThread | null, never, DbClient>
   readonly listThreadsForWorkspaceEffect: (
     workspaceId: string,
+    officialProjectKey?: string,
   ) => Effect.Effect<ChatThread[], never, DbClient>
   readonly createThreadEffect: (
     workspaceId: string,
+    officialProjectKey?: string,
   ) => Effect.Effect<ChatThread, never, DbClient>
   readonly ensureDefaultThreadEffect: (
     workspaceId: string,
+    officialProjectKey?: string,
   ) => Effect.Effect<ChatThread, never, DbClient>
   readonly ensureDemoThreadEffect: (
     workspaceId: string,
@@ -51,6 +55,7 @@ type ChatThreadRepository = {
   readonly softDeleteThreadEffect: (
     workspaceId: string,
     threadId: string,
+    officialProjectKey?: string,
   ) => Effect.Effect<boolean, never, DbClient>
   readonly findThreadByDemoKeyEffect: (
     workspaceId: string,
@@ -60,8 +65,14 @@ type ChatThreadRepository = {
 
 const chatThreadListLimit = 50
 
+function matchProject(officialProjectKey: string | undefined): ReturnType<typeof eq> {
+  return officialProjectKey === undefined
+    ? isNull(chatThreads.officialProjectKey)
+    : eq(chatThreads.officialProjectKey, officialProjectKey)
+}
+
 const findThreadInWorkspaceEffect: ChatThreadRepository["findThreadInWorkspaceEffect"] =
-  (workspaceId: string, threadId: string) =>
+  (workspaceId: string, threadId: string, officialProjectKey?: string) =>
     Effect.gen(function* () {
       const db = yield* DbClient
       const row = yield* Effect.promise(() =>
@@ -72,6 +83,7 @@ const findThreadInWorkspaceEffect: ChatThreadRepository["findThreadInWorkspaceEf
             and(
               eq(chatThreads.id, threadId),
               eq(chatThreads.workspaceId, workspaceId),
+              matchProject(officialProjectKey),
               isNull(chatThreads.deletedAt),
             ),
           )
@@ -82,7 +94,7 @@ const findThreadInWorkspaceEffect: ChatThreadRepository["findThreadInWorkspaceEf
     })
 
 const listThreadsForWorkspaceEffect: ChatThreadRepository["listThreadsForWorkspaceEffect"] =
-  (workspaceId: string) =>
+  (workspaceId: string, officialProjectKey?: string) =>
     Effect.gen(function* () {
       const db = yield* DbClient
       return yield* Effect.promise(() =>
@@ -92,6 +104,7 @@ const listThreadsForWorkspaceEffect: ChatThreadRepository["listThreadsForWorkspa
           .where(
             and(
               eq(chatThreads.workspaceId, workspaceId),
+              matchProject(officialProjectKey),
               isNull(chatThreads.deletedAt),
             ),
           )
@@ -102,11 +115,12 @@ const listThreadsForWorkspaceEffect: ChatThreadRepository["listThreadsForWorkspa
 
 const createThreadEffect: ChatThreadRepository["createThreadEffect"] = (
   workspaceId: string,
+  officialProjectKey?: string,
 ) =>
   Effect.gen(function* () {
     const db = yield* DbClient
     const [thread] = yield* Effect.promise(() =>
-      db.insert(chatThreads).values({ workspaceId }).returning(),
+      db.insert(chatThreads).values({ workspaceId, officialProjectKey }).returning(),
     )
     if (!thread) {
       return yield* Effect.die(
@@ -118,7 +132,7 @@ const createThreadEffect: ChatThreadRepository["createThreadEffect"] = (
   })
 
 const ensureDefaultThreadEffect: ChatThreadRepository["ensureDefaultThreadEffect"] =
-  (workspaceId: string) =>
+  (workspaceId: string, officialProjectKey?: string) =>
     Effect.gen(function* () {
       const db = yield* DbClient
       const existing = yield* Effect.promise(() =>
@@ -128,6 +142,7 @@ const ensureDefaultThreadEffect: ChatThreadRepository["ensureDefaultThreadEffect
           .where(
             and(
               eq(chatThreads.workspaceId, workspaceId),
+              matchProject(officialProjectKey),
               isNull(chatThreads.deletedAt),
             ),
           )
@@ -137,7 +152,7 @@ const ensureDefaultThreadEffect: ChatThreadRepository["ensureDefaultThreadEffect
       if (existing[0]) return existing[0]
 
       const [thread] = yield* Effect.promise(() =>
-        db.insert(chatThreads).values({ workspaceId }).returning(),
+        db.insert(chatThreads).values({ workspaceId, officialProjectKey }).returning(),
       )
       if (!thread) {
         return yield* Effect.die(
@@ -233,6 +248,7 @@ const ensureDemoThreadEffect: ChatThreadRepository["ensureDemoThreadEffect"] =
 const softDeleteThreadEffect: ChatThreadRepository["softDeleteThreadEffect"] = (
   workspaceId: string,
   threadId: string,
+  officialProjectKey?: string,
 ) =>
   Effect.gen(function* () {
     const db = yield* DbClient
@@ -244,6 +260,7 @@ const softDeleteThreadEffect: ChatThreadRepository["softDeleteThreadEffect"] = (
           and(
             eq(chatThreads.id, threadId),
             eq(chatThreads.workspaceId, workspaceId),
+            matchProject(officialProjectKey),
             isNull(chatThreads.deletedAt),
           ),
         )

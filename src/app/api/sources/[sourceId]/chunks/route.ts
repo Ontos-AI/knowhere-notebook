@@ -4,6 +4,8 @@ import {
   getChunkPageParams,
 } from "@/domains/chunks"
 import { createSourceRouteService } from "@/domains/sources/route-service"
+import { officialProjectDirectory } from "@/domains/projects/directory"
+import { readOfficialProjectChunks } from "@/domains/projects/read-chunks"
 import { nextRouteContext } from "@/lib/next-route-context"
 import { nextRouteResponse } from "@/lib/next-route-response"
 
@@ -24,6 +26,12 @@ export async function GET(
     !request.nextUrl.searchParams.has("page") &&
     !request.nextUrl.searchParams.has("pageSize")
   const pageParams = getChunkPageParams(request.nextUrl.searchParams)
+  const officialSource = officialProjectDirectory.parseOfficialSourceId(sourceId)
+  if (officialSource) {
+    return nextRouteResponse.toNextResponse(await readOfficialProjectChunks(officialSource, {
+      cookieHeader: "", pageParams, shouldLoadAll, sourceId,
+    }))
+  }
   const routeContext = await nextRouteContext.read()
   const result = await sourceRouteService.loadSourceChunks({
     cookieHeader: routeContext.cookieHeader,

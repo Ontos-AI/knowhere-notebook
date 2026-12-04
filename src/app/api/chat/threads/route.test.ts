@@ -40,7 +40,7 @@ describe("/api/chat/threads", () => {
       },
     })
 
-    const response = await GET()
+    const response = await GET(new Request("http://localhost/api/chat/threads"))
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({
@@ -76,7 +76,7 @@ describe("/api/chat/threads", () => {
       },
     })
 
-    const response = await POST()
+    const response = await POST(new Request("http://localhost/api/chat/threads", { method: "POST" }))
 
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toEqual({

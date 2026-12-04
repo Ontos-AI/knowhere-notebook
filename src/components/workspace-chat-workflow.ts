@@ -31,6 +31,7 @@ type WorkspaceChatWorkflowInput = {
   readonly initialChatThreads?: readonly ChatThreadView[]
   readonly initialCitationSources?: readonly SourceView[]
   readonly isGuest?: boolean
+  readonly projectKey?: string
   readonly sources: readonly SourceView[]
   readonly currentFolderId?: string | null
 }
@@ -65,9 +66,11 @@ export function useWorkspaceChatWorkflow({
   initialChatThreads = [],
   initialCitationSources = [],
   isGuest = false,
+  projectKey,
   sources,
   currentFolderId = null,
 }: WorkspaceChatWorkflowInput): WorkspaceChatWorkflow {
+  const projectArguments: [string?] = projectKey ? [projectKey] : []
   const [loadingThreadId, setLoadingThreadId] = useState<string | null>(null)
   const [archivingThreadIds, setArchivingThreadIds] = useState<string[]>([])
   const [chat, setChat] = useState(
@@ -88,7 +91,7 @@ export function useWorkspaceChatWorkflow({
   )
   const { data: serverChatThreads, mutate: mutateChatThreads } = useSWR(
     isGuest ? null : chatThreadsSWRKey,
-    workspaceClient.fetchChatThreads,
+    () => workspaceClient.fetchChatThreads(...projectArguments),
     {
       fallbackData: initialThreadRows,
       revalidateIfStale: false,
@@ -109,7 +112,7 @@ export function useWorkspaceChatWorkflow({
     ? workspaceClientCache.getChatThreadKey(chat.threadId)
     : null
 
-  useSWR(activeChatThreadKey, fetchChatThreadByKey, {
+  useSWR(activeChatThreadKey, ([, threadId]: ChatThreadKey) => workspaceClient.fetchChatThread(threadId, ...projectArguments), {
     fallbackData:
       chat.threadId === activeChatThreadId ? initialChatThreadData : undefined,
     revalidateIfStale: false,
@@ -120,14 +123,14 @@ export function useWorkspaceChatWorkflow({
   })
 
   const { trigger: createChatThread, isMutating: isCreatingThread } =
-    useSWRMutation(chatThreadsSWRKey, createChatThreadMutation)
+    useSWRMutation(chatThreadsSWRKey, () => workspaceClient.createChatThread(...projectArguments))
   const { trigger: sendChatMessage } = useSWRMutation(
     chatSWRKey,
-    sendChatMessageMutation,
+    (_key, { arg }: { readonly arg: ChatMessageRequest }) => workspaceClient.sendChatMessage(arg, ...projectArguments),
   )
   const { trigger: archiveChatThread } = useSWRMutation(
     archiveChatThreadSWRKey,
-    archiveChatThreadMutation,
+    (_key, { arg }: { readonly arg: string }) => workspaceClient.archiveChatThread(arg, ...projectArguments),
   )
 
   function handleChatThreadLoaded(body: ChatThreadDetailResponse): void {
@@ -251,7 +254,7 @@ export function useWorkspaceChatWorkflow({
     if (!threadId) return
 
     try {
-      const fresh = await workspaceClient.fetchChatThread(threadId)
+      const fresh = await workspaceClient.fetchChatThread(threadId, ...projectArguments)
       if (!fresh.thread || !Array.isArray(fresh.messages)) return
       const messages = fresh.messages
       storeCitationSources(threadId, fresh.citationSources)
@@ -408,31 +411,4 @@ function isQueryableReadySource(source: SourceView): boolean {
 
 function isUnmaterializedOfficialLibrarySource(source: SourceView): boolean {
   return source.kind === "demo" && source.officialLibrary !== undefined
-}
-
-function fetchChatThreadByKey([
-  ,
-  threadId,
-]: ChatThreadKey): Promise<ChatThreadDetailResponse> {
-  return workspaceClient.fetchChatThread(threadId)
-}
-
-function createChatThreadMutation(): ReturnType<
-  typeof workspaceClient.createChatThread
-> {
-  return workspaceClient.createChatThread()
-}
-
-function sendChatMessageMutation(
-  _key: string,
-  { arg }: { readonly arg: ChatMessageRequest },
-): ReturnType<typeof workspaceClient.sendChatMessage> {
-  return workspaceClient.sendChatMessage(arg)
-}
-
-function archiveChatThreadMutation(
-  _key: string,
-  { arg: threadId }: { readonly arg: string },
-): ReturnType<typeof workspaceClient.archiveChatThread> {
-  return workspaceClient.archiveChatThread(threadId)
 }

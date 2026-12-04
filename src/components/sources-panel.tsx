@@ -52,6 +52,8 @@ import type {
 import type { AnalyticsContext } from "@/lib/posthog";
 
 export type SourcesPanelProps = {
+  readonly isReadOnly?: boolean;
+  readonly hideLibrary?: boolean;
   readonly isNarrow?: boolean;
   readonly addingLibrarySourceIds?: readonly string[];
   readonly isLibraryOpen?: boolean;
@@ -94,6 +96,8 @@ type SourcePageState = {
 };
 
 export function SourcesPanel({
+  isReadOnly = false,
+  hideLibrary = false,
   isNarrow = false,
   isLibraryOpen = false,
   isMemoryOpen = false,
@@ -306,7 +310,7 @@ export function SourcesPanel({
       </Dialog>
 
       <div className={`border-b border-border/70 ${isNarrow ? "p-2" : "p-4"}`}>
-        {onLoginClick ? (
+        {isReadOnly ? null : onLoginClick ? (
           <Button
             onClick={onLoginClick}
             size="sm"
@@ -350,7 +354,7 @@ export function SourcesPanel({
             sourceCountSnapshot={sourceCountSnapshot}
           />
         )}
-        {onCreateFolder && !onLoginClick ? (
+        {onCreateFolder && !onLoginClick && !isReadOnly ? (
           <Button
             type="button"
             variant="outline"
@@ -376,7 +380,7 @@ export function SourcesPanel({
             <h3 className="truncate text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
               Sources
             </h3>
-            <button
+            {!hideLibrary && <button
               type="button"
               onClick={onLibraryOpen}
               className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border/80 bg-background text-[11px] font-semibold text-foreground shadow-xs hover:bg-muted ${
@@ -389,8 +393,8 @@ export function SourcesPanel({
             >
               <BookOpen className="size-3.5" />
               {isNarrow ? null : "open library"}
-            </button>
-            <button
+            </button>}
+            {!isReadOnly && <button
               type="button"
               onClick={onMemoryOpen}
               className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border/80 bg-background text-[11px] font-semibold text-foreground shadow-xs hover:bg-muted ${
@@ -402,7 +406,7 @@ export function SourcesPanel({
               title="Open memory documents"
             >
               {isNarrow ? "M" : "memory"}
-            </button>
+            </button>}
           </div>
           {onOpenFolder ? (
             <FolderBreadcrumb

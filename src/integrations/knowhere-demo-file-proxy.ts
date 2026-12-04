@@ -2,11 +2,15 @@ import { FetchHttpClient, HttpClient, HttpClientRequest } from "@effect/platform
 import { Effect, Stream } from "effect"
 
 import { knowhereDemoApi } from "./knowhere-demo"
+import { isOfficialProjectRolloutEnabled } from "@/domains/projects/is-official-project-rollout-enabled"
 
 const forwardedRequestHeaders: readonly string[] = ["range", "if-range", "if-none-match", "if-modified-since"]
 const forwardedResponseHeaders: readonly string[] = ["content-type", "content-disposition", "content-length", "content-range", "accept-ranges", "etag", "last-modified", "retry-after"]
 
 export function proxyKnowhereDemoFile(request: Request, path: string): Promise<Response> {
+  if (isOfficialProjectRolloutEnabled()) {
+    return Promise.resolve(Response.json({ message: "This demo file is no longer available." }, { status: 410 }))
+  }
   return Effect.runPromise(Effect.gen(function* () {
     const incomingUrl: URL = new URL(request.url)
     const upstreamUrl: URL = new URL(knowhereDemoApi.resolveApiURL(path))

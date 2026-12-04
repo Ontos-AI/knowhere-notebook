@@ -13,6 +13,7 @@ type WorkspaceSourceWorkflowInput = {
   readonly initialSelectedDocumentId?: string | null
   readonly initialSources?: readonly SourceView[]
   readonly isGuest?: boolean
+  readonly hasFixedSources?: boolean
 }
 
 type WorkspaceSourceWorkflow = {
@@ -47,6 +48,7 @@ export function useWorkspaceSourceWorkflow({
   initialSelectedDocumentId = null,
   initialSources = [],
   isGuest = false,
+  hasFixedSources = false,
 }: WorkspaceSourceWorkflowInput): WorkspaceSourceWorkflow {
   const initialSourceRows = useMemo(() => [...initialSources], [initialSources])
   const initialSelectedSourceId = workspaceSourceState.getInitialSelectedSourceId(
@@ -67,7 +69,7 @@ export function useWorkspaceSourceWorkflow({
   const shouldRefreshSourcesOnMount =
     !isGuest && workspaceClientCache.hasPendingSources(initialSourceRows)
   const { data: serverSources, mutate: mutateSources } = useSWR(
-    sourcesSWRKey,
+    hasFixedSources ? null : sourcesSWRKey,
     workspaceClient.fetchSources,
     {
       fallbackData: initialSourceRows,

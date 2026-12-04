@@ -16,6 +16,7 @@ import { OfficialLibraryPanel } from "@/components/official-library-panel"
 import { MemoryDocuments } from "@/components/memory-documents"
 import { SourcesPanel } from "@/components/sources-panel"
 import { TopNav } from "@/components/top-nav"
+import type { officialProjectDirectory } from "@/domains/projects/directory"
 import type { AnalyticsContext } from "@/lib/posthog"
 import { useWorkspaceResizeHandleWorkflow } from "@/components/workspace-resize-handle-workflow"
 import { workspaceShellState } from "@/components/workspace-shell-state"
@@ -68,6 +69,9 @@ type WorkspaceChatState = {
 }
 
 export type WorkspaceShellLayoutProps = {
+  readonly projectKey?: (typeof officialProjectDirectory.keys)[number]
+  readonly showOfficialProjects?: boolean
+  readonly statusMessage?: string
   readonly addingLibrarySourceIds: readonly string[]
   readonly archivingSourceIds: readonly string[]
   readonly retryingSourceIds?: readonly string[]
@@ -172,6 +176,8 @@ export function WorkspaceShellLayout(
   const addingLibrarySourceIds = props.addingLibrarySourceIds ?? []
   const retryingSourceIds = props.retryingSourceIds ?? []
   const officialLibrarySources = props.officialLibrarySources ?? []
+  const isReadOnly: boolean = Boolean(props.projectKey)
+  const hideLibrary: boolean = props.showOfficialProjects === true
   const selectedSourcesCount = props.sources.filter(
     (source) => !source.excludedFromQuery && source.status === "ready",
   ).length
@@ -201,6 +207,8 @@ export function WorkspaceShellLayout(
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-background">
       <TopNav
+        projectKey={props.projectKey}
+        showOfficialProjects={props.showOfficialProjects}
         dashboardUrl={props.dashboardUrl}
         analyticsContext={props.analyticsContext}
         hasChats={props.chatThreads.length > 0}
@@ -210,6 +218,7 @@ export function WorkspaceShellLayout(
           props.user ? (props.user.name ?? props.user.email ?? undefined) : undefined
         }
       />
+      {props.statusMessage && <p role="status" className="bg-muted px-4 py-2 text-sm text-muted-foreground">{props.statusMessage}</p>}
 
       <div
         data-testid="desktop-panel-layout"
@@ -241,6 +250,8 @@ export function WorkspaceShellLayout(
                 selectedSourceId={props.selectedSourceId}
                 isLibraryOpen={props.contentView === "library"}
                 isMemoryOpen={props.contentView === "memory"}
+                hideLibrary={hideLibrary}
+                isReadOnly={isReadOnly}
                 onExpand={() => props.onDesktopPanelExpand("sources")}
                 onLibraryOpen={props.onLibraryOpen}
                 onMemoryOpen={props.onMemoryOpen}
@@ -248,6 +259,8 @@ export function WorkspaceShellLayout(
               />
             ) : (
               <SourcesPanel
+                isReadOnly={isReadOnly}
+                hideLibrary={hideLibrary}
                 sources={[...props.sources]}
                 officialLibrarySources={[...officialLibrarySources]}
                 isLibraryOpen={props.contentView === "library"}
@@ -264,7 +277,7 @@ export function WorkspaceShellLayout(
                   props.isGuest ? undefined : props.onToggleIncluded
                 }
                 onArchiveSource={
-                  props.isGuest ? undefined : props.onArchiveSource
+                  props.isGuest || isReadOnly ? undefined : props.onArchiveSource
                 }
                 onRetrySource={
                   props.isGuest ? undefined : props.onRetrySource
@@ -347,9 +360,9 @@ export function WorkspaceShellLayout(
                 hasMoreChunks={props.hasMoreSelectedChunks}
                 onLoadAllChunks={props.onLoadAllChunks}
                 onLoadMore={props.onLoadMoreChunks}
-                onLoginClick={props.isGuest ? props.onLoginClick : undefined}
+                onLoginClick={props.isGuest && !isReadOnly ? props.onLoginClick : undefined}
                 onSourceUploaded={
-                  props.isGuest ? undefined : props.onSourceUploaded
+                  props.isGuest || isReadOnly ? undefined : props.onSourceUploaded
                 }
                 analyticsContext={props.analyticsContext}
                 sourceCountSnapshot={props.sources.length}
@@ -429,6 +442,8 @@ export function WorkspaceShellLayout(
         }`}
       >
         <SourcesPanel
+          isReadOnly={isReadOnly}
+          hideLibrary={hideLibrary}
           sources={[...props.sources]}
           analyticsContext={props.analyticsContext}
           sourceCountSnapshot={props.sources.length}
@@ -442,7 +457,7 @@ export function WorkspaceShellLayout(
             if (id) props.onMobilePanelChange("content")
           }}
           onToggleIncluded={props.isGuest ? undefined : props.onToggleIncluded}
-          onArchiveSource={props.isGuest ? undefined : props.onArchiveSource}
+          onArchiveSource={props.isGuest || isReadOnly ? undefined : props.onArchiveSource}
           onRetrySource={props.isGuest ? undefined : props.onRetrySource}
           onOfficialLibrarySourceAdd={
             props.isGuest ? undefined : props.onOfficialLibrarySourceAdd
@@ -514,8 +529,8 @@ export function WorkspaceShellLayout(
             hasMoreChunks={props.hasMoreSelectedChunks}
             onLoadAllChunks={props.onLoadAllChunks}
             onLoadMore={props.onLoadMoreChunks}
-            onLoginClick={props.isGuest ? props.onLoginClick : undefined}
-            onSourceUploaded={props.isGuest ? undefined : props.onSourceUploaded}
+            onLoginClick={props.isGuest && !isReadOnly ? props.onLoginClick : undefined}
+            onSourceUploaded={props.isGuest || isReadOnly ? undefined : props.onSourceUploaded}
             analyticsContext={props.analyticsContext}
             sourceCountSnapshot={props.sources.length}
           />
@@ -639,6 +654,8 @@ function DesktopPanelRestoreButton({
 }
 
 function CompactSourcesSidebar({
+  hideLibrary,
+  isReadOnly,
   isLibraryOpen = false,
   isMemoryOpen = false,
   onExpand,
@@ -651,6 +668,8 @@ function CompactSourcesSidebar({
   readonly isLibraryOpen?: boolean
   readonly isMemoryOpen?: boolean
   readonly onExpand: () => void
+  readonly hideLibrary: boolean
+  readonly isReadOnly: boolean
   readonly onLibraryOpen?: () => void
   readonly onMemoryOpen?: () => void
   readonly onSourceSelected: (sourceId: string | null) => void
@@ -665,7 +684,7 @@ function CompactSourcesSidebar({
         onClick={onExpand}
       />
       <div className="my-3 h-px w-9 bg-border" />
-      <CompactSidebarButton
+      {!hideLibrary && <CompactSidebarButton
         ariaLabel="Open library"
         isActive={isLibraryOpen}
         label="Lib"
@@ -673,8 +692,8 @@ function CompactSourcesSidebar({
         onClick={() => onLibraryOpen?.()}
       >
         <BookOpen className="size-4" strokeWidth={1.8} />
-      </CompactSidebarButton>
-      <CompactSidebarButton
+      </CompactSidebarButton>}
+      {!isReadOnly && <CompactSidebarButton
         ariaLabel="Open memory documents"
         isActive={isMemoryOpen}
         label="Mem"
@@ -682,7 +701,7 @@ function CompactSourcesSidebar({
         onClick={() => onMemoryOpen?.()}
       >
         <span className="text-[10px] font-semibold">M</span>
-      </CompactSidebarButton>
+      </CompactSidebarButton>}
       <div className="my-3 h-px w-9 bg-border" />
       <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 overflow-y-auto">
         {sources.length === 0 ? (

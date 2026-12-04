@@ -14,10 +14,21 @@ describe("knowhereDemoApi", () => {
   const originalFetch = globalThis.fetch
 
   afterEach(() => {
+    vi.unstubAllEnvs()
     restoreEnv("KNOWHERE_BASE_URL", originalBaseURL)
     globalThis.fetch = originalFetch
     nextCacheMocks.cacheLife.mockClear()
     nextCacheMocks.cacheTag.mockClear()
+  })
+
+  it("does not call the retired shared demo after the official project cutover", async () => {
+    vi.stubEnv("NOTEBOOK_OFFICIAL_PROJECTS_ENABLED", "true")
+    const fetch = vi.fn<typeof globalThis.fetch>()
+    globalThis.fetch = fetch
+
+    await expect(knowhereDemoApi.fetchCatalog()).resolves.toMatchObject({ sources: [] })
+    await expect(knowhereDemoApi.fetchChunkPage({ demoSourceId: "old", page: 1, pageSize: 20 })).rejects.toMatchObject({ status: 410 })
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it("uses the configured Knowhere base URL for demo requests", () => {

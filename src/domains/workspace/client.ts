@@ -251,25 +251,30 @@ async function fetchSources(): Promise<SourceView[]> {
   return Array.isArray(body.sources) ? body.sources : []
 }
 
-async function fetchChatThreads(): Promise<ChatThreadView[]> {
+function withProject(path: string, projectKey: string | undefined): string {
+  return projectKey ? `${path}?${new URLSearchParams({ project: projectKey })}` : path
+}
+
+async function fetchChatThreads(projectKey?: string): Promise<ChatThreadView[]> {
   const body = await workspaceRouteClient.getJson<ChatThreadsResponse>(
-    workspaceClientKeys.chatThreads,
+    withProject(workspaceClientKeys.chatThreads, projectKey),
   )
   return Array.isArray(body.threads) ? body.threads : []
 }
 
 async function fetchChatThread(
   threadId: string,
+  projectKey?: string,
 ): Promise<ChatThreadDetailResponse> {
   const body = await workspaceRouteClient.getJson<ChatThreadResponse>(
-    `/api/chat/threads/${encodeURIComponent(threadId)}`,
+    withProject(`/api/chat/threads/${encodeURIComponent(threadId)}`, projectKey),
   )
   return { ...body, requestedThreadId: threadId }
 }
 
-function createChatThread(): Promise<ChatThreadResponse> {
+function createChatThread(projectKey?: string): Promise<ChatThreadResponse> {
   return workspaceRouteClient.postJson<ChatThreadResponse>(
-    workspaceClientKeys.chatThreads,
+    withProject(workspaceClientKeys.chatThreads, projectKey),
     {},
   )
 }
@@ -285,9 +290,10 @@ function createChatDiagram(
 
 function sendChatMessage(
   input: ChatMessageRequest,
+  projectKey?: string,
 ): Promise<ChatMessageResponse> {
   return workspaceRouteClient.postJson<ChatMessageResponse>(
-    workspaceClientKeys.chat,
+    withProject(workspaceClientKeys.chat, projectKey),
     input,
   )
 }
@@ -351,9 +357,9 @@ async function retrySource(sourceId: string): Promise<SourceView> {
   return response.body.source
 }
 
-function archiveChatThread(threadId: string): Promise<ArchiveResponse> {
+function archiveChatThread(threadId: string, projectKey?: string): Promise<ArchiveResponse> {
   return workspaceRouteClient.patchJson(
-    `/api/chat/threads/${encodeURIComponent(threadId)}`,
+    withProject(`/api/chat/threads/${encodeURIComponent(threadId)}`, projectKey),
     {
       archived: true,
     },

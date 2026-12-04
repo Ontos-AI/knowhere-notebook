@@ -67,6 +67,7 @@ export type ChatTurnValue = {
 
 type ChatTurnInput = {
   workspace: Workspace
+  retrievalNamespace?: string
   sources: readonly ChatSource[]
   question: string
   threadId?: string
@@ -145,9 +146,9 @@ export const handleChatTurnEffect = (input: ChatTurnInput) =>
 
     const answer = yield* answerQuestionWithRetrieval({
       question: input.question,
-      workspaceId: input.workspace.id,
-      namespace: input.workspace.namespace,
-      namespaces: [sharedLibraryNamespace],
+      workspaceId: input.retrievalNamespace ? undefined : input.workspace.id,
+      namespace: input.retrievalNamespace ?? input.workspace.namespace,
+      namespaces: input.retrievalNamespace ? [input.retrievalNamespace] : [sharedLibraryNamespace],
       sources: readySources,
       retrievalPreparationFailures: input.retrievalPreparationFailures,
       excludedWorkspaceDemoDocumentIds: [...new Set([
