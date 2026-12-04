@@ -13,7 +13,7 @@ describe("WorkspaceShellLayout", () => {
     cleanup()
   })
 
-  it("renders desktop workspace panels with stable layout widths", () => {
+  it.each([undefined, "research"] as const)("renders desktop workspace panels for project %s", (projectKey) => {
     render(
       React.createElement(C, {
         archivingSourceIds: [],
@@ -41,6 +41,8 @@ describe("WorkspaceShellLayout", () => {
         mobilePanel: "chat",
         pendingCitationId: null,
         readySourceCount: 0,
+        projectKey,
+        showOfficialProjects: Boolean(projectKey),
         selectedChunks: [],
         selectedSourceFile: null,
         selectedSourceId: null,
@@ -77,11 +79,15 @@ describe("WorkspaceShellLayout", () => {
       "350px",
     )
     expect(screen.getByTestId("desktop-chat-panel").style.width).toBe("420px")
-    expect(
-      within(screen.getByTestId("desktop-sources-panel")).getByRole("button", {
-        name: "Open library",
-      }),
-    ).toBeTruthy()
+    const sourcesPanel = within(screen.getByTestId("desktop-sources-panel"))
+    const libraryButton = sourcesPanel.queryByRole("button", { name: "Open library" })
+    if (projectKey) {
+      expect(libraryButton).toBeNull()
+      expect(sourcesPanel.queryByRole("button", { name: "Upload Document" })).toBeNull()
+      expect(screen.getByRole("link", { name: "Research" }).getAttribute("aria-current")).toBe("page")
+    } else {
+      expect(libraryButton).toBeTruthy()
+    }
   })
 
   it("renders compact sidebars when the side panels are collapsed", () => {

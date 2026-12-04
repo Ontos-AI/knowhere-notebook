@@ -177,6 +177,7 @@ export function WorkspaceShellLayout(
   const retryingSourceIds = props.retryingSourceIds ?? []
   const officialLibrarySources = props.officialLibrarySources ?? []
   const isReadOnly: boolean = Boolean(props.projectKey)
+  const areSourceWritesDisabled: boolean = props.isGuest || isReadOnly
   const hideLibrary: boolean = props.showOfficialProjects === true
   const selectedSourcesCount = props.sources.filter(
     (source) => !source.excludedFromQuery && source.status === "ready",
@@ -269,7 +270,7 @@ export function WorkspaceShellLayout(
                 analyticsContext={props.analyticsContext}
                 sourceCountSnapshot={props.sources.length}
                 onSourceUploaded={
-                  props.isGuest ? undefined : props.onSourceUploaded
+                  areSourceWritesDisabled ? undefined : props.onSourceUploaded
                 }
                 selectedSourceId={props.selectedSourceId}
                 onSelectSource={props.onSourceSelected}
@@ -277,13 +278,13 @@ export function WorkspaceShellLayout(
                   props.isGuest ? undefined : props.onToggleIncluded
                 }
                 onArchiveSource={
-                  props.isGuest || isReadOnly ? undefined : props.onArchiveSource
+                  areSourceWritesDisabled ? undefined : props.onArchiveSource
                 }
                 onRetrySource={
-                  props.isGuest ? undefined : props.onRetrySource
+                  areSourceWritesDisabled ? undefined : props.onRetrySource
                 }
                 onOfficialLibrarySourceAdd={
-                  props.isGuest ? undefined : props.onOfficialLibrarySourceAdd
+                  areSourceWritesDisabled ? undefined : props.onOfficialLibrarySourceAdd
                 }
                 onLibraryOpen={props.onLibraryOpen}
                 onMemoryOpen={props.onMemoryOpen}
@@ -295,13 +296,13 @@ export function WorkspaceShellLayout(
                 creatingFolder={props.creatingFolder}
                 deletingFolderIds={props.deletingFolderIds}
                 movingSourceIds={props.movingSourceIds}
-                onOpenFolder={props.isGuest ? undefined : props.onOpenFolder}
-                onCreateFolder={props.isGuest ? undefined : props.onCreateFolder}
-                onRenameFolder={props.isGuest ? undefined : props.onRenameFolder}
-                onMoveFolder={props.isGuest ? undefined : props.onMoveFolder}
-                onDeleteFolder={props.isGuest ? undefined : props.onDeleteFolder}
+                onOpenFolder={areSourceWritesDisabled ? undefined : props.onOpenFolder}
+                onCreateFolder={areSourceWritesDisabled ? undefined : props.onCreateFolder}
+                onRenameFolder={areSourceWritesDisabled ? undefined : props.onRenameFolder}
+                onMoveFolder={areSourceWritesDisabled ? undefined : props.onMoveFolder}
+                onDeleteFolder={areSourceWritesDisabled ? undefined : props.onDeleteFolder}
                 onMoveSourceToFolder={
-                  props.isGuest ? undefined : props.onMoveSourceToFolder
+                  areSourceWritesDisabled ? undefined : props.onMoveSourceToFolder
                 }
                 onLoginClick={props.isGuest ? props.onLoginClick : undefined}
               />
@@ -337,7 +338,7 @@ export function WorkspaceShellLayout(
                 sources={[...props.sources]}
                 onBack={props.onLibraryBack}
                 onOfficialLibrarySourceAdd={
-                  props.isGuest ? undefined : props.onOfficialLibrarySourceAdd
+                  areSourceWritesDisabled ? undefined : props.onOfficialLibrarySourceAdd
                 }
               />
             ) : (
@@ -362,7 +363,7 @@ export function WorkspaceShellLayout(
                 onLoadMore={props.onLoadMoreChunks}
                 onLoginClick={props.isGuest && !isReadOnly ? props.onLoginClick : undefined}
                 onSourceUploaded={
-                  props.isGuest || isReadOnly ? undefined : props.onSourceUploaded
+                  areSourceWritesDisabled ? undefined : props.onSourceUploaded
                 }
                 analyticsContext={props.analyticsContext}
                 sourceCountSnapshot={props.sources.length}
@@ -450,17 +451,17 @@ export function WorkspaceShellLayout(
           officialLibrarySources={[...officialLibrarySources]}
           isLibraryOpen={props.contentView === "library"}
           isMemoryOpen={props.contentView === "memory"}
-          onSourceUploaded={props.isGuest ? undefined : props.onSourceUploaded}
+          onSourceUploaded={areSourceWritesDisabled ? undefined : props.onSourceUploaded}
           selectedSourceId={props.selectedSourceId}
           onSelectSource={(id) => {
             props.onSourceSelected(id)
             if (id) props.onMobilePanelChange("content")
           }}
           onToggleIncluded={props.isGuest ? undefined : props.onToggleIncluded}
-          onArchiveSource={props.isGuest || isReadOnly ? undefined : props.onArchiveSource}
-          onRetrySource={props.isGuest ? undefined : props.onRetrySource}
+          onArchiveSource={areSourceWritesDisabled ? undefined : props.onArchiveSource}
+          onRetrySource={areSourceWritesDisabled ? undefined : props.onRetrySource}
           onOfficialLibrarySourceAdd={
-            props.isGuest ? undefined : props.onOfficialLibrarySourceAdd
+            areSourceWritesDisabled ? undefined : props.onOfficialLibrarySourceAdd
           }
           onLibraryOpen={() => {
             props.onLibraryOpen()
@@ -478,13 +479,13 @@ export function WorkspaceShellLayout(
           creatingFolder={props.creatingFolder}
           deletingFolderIds={props.deletingFolderIds}
           movingSourceIds={props.movingSourceIds}
-          onOpenFolder={props.isGuest ? undefined : props.onOpenFolder}
-          onCreateFolder={props.isGuest ? undefined : props.onCreateFolder}
-          onRenameFolder={props.isGuest ? undefined : props.onRenameFolder}
-          onMoveFolder={props.isGuest ? undefined : props.onMoveFolder}
-          onDeleteFolder={props.isGuest ? undefined : props.onDeleteFolder}
+          onOpenFolder={areSourceWritesDisabled ? undefined : props.onOpenFolder}
+          onCreateFolder={areSourceWritesDisabled ? undefined : props.onCreateFolder}
+          onRenameFolder={areSourceWritesDisabled ? undefined : props.onRenameFolder}
+          onMoveFolder={areSourceWritesDisabled ? undefined : props.onMoveFolder}
+          onDeleteFolder={areSourceWritesDisabled ? undefined : props.onDeleteFolder}
           onMoveSourceToFolder={
-            props.isGuest ? undefined : props.onMoveSourceToFolder
+            areSourceWritesDisabled ? undefined : props.onMoveSourceToFolder
           }
           onLoginClick={props.isGuest ? props.onLoginClick : undefined}
         />
@@ -506,7 +507,7 @@ export function WorkspaceShellLayout(
             sources={[...props.sources]}
             onBack={props.onLibraryBack}
             onOfficialLibrarySourceAdd={
-              props.isGuest ? undefined : props.onOfficialLibrarySourceAdd
+              areSourceWritesDisabled ? undefined : props.onOfficialLibrarySourceAdd
             }
           />
         ) : (
@@ -530,7 +531,7 @@ export function WorkspaceShellLayout(
             onLoadAllChunks={props.onLoadAllChunks}
             onLoadMore={props.onLoadMoreChunks}
             onLoginClick={props.isGuest && !isReadOnly ? props.onLoginClick : undefined}
-            onSourceUploaded={props.isGuest || isReadOnly ? undefined : props.onSourceUploaded}
+            onSourceUploaded={areSourceWritesDisabled ? undefined : props.onSourceUploaded}
             analyticsContext={props.analyticsContext}
             sourceCountSnapshot={props.sources.length}
           />
