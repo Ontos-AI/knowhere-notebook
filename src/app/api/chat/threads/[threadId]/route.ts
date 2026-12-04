@@ -2,6 +2,7 @@ import type { NextRequest, NextResponse } from "next/server"
 
 import { chatRouteRequest } from "@/domains/chat/route-request"
 import { chatThreadRouteService } from "@/domains/chat/route-threads"
+import { officialProjectChat } from "@/domains/projects/chat"
 import { nextRouteResponse } from "@/lib/next-route-response"
 
 type RouteContext = {
@@ -11,15 +12,14 @@ type RouteContext = {
 }
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: RouteContext,
 ): Promise<NextResponse> {
   const { threadId } = await context.params
 
+  const projectKey: string | null = new URL(request.url).searchParams.get("project")
   return nextRouteResponse.toNextResponse(
-    await chatThreadRouteService.getThread({
-      threadId,
-    }),
+    projectKey === null ? await chatThreadRouteService.getThread({ threadId }) : await officialProjectChat.getThread(projectKey, threadId),
   )
 }
 
@@ -36,7 +36,10 @@ export async function PATCH(
     return nextRouteResponse.toNextResponse(archiveRequest.result)
   }
 
+  const projectKey: string | null = new URL(request.url).searchParams.get("project")
   return nextRouteResponse.toNextResponse(
-    await chatThreadRouteService.archiveThread(archiveRequest.input),
+    projectKey === null
+      ? await chatThreadRouteService.archiveThread(archiveRequest.input)
+      : await officialProjectChat.archiveThread(projectKey, threadId),
   )
 }

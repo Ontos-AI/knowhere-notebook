@@ -148,6 +148,13 @@
       "when": 1789910000000,
       "tag": "0020_chat_message_agent_trace",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796370571929,
+      "tag": "0021_official_notebook_projects",
+      "breakpoints": true
     }
   ]
 }

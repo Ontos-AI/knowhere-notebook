@@ -76,6 +76,29 @@ The CI workflow runs lint, typecheck, tests, and build on pull requests targetin
 After changes are merged to `main`, the release workflow creates a date-based
 GitHub Release with a source archive and build metadata.
 
+## Publish the official projects
+
+Apply the Notebook database migrations, then configure the server-only
+`NOTEBOOK_OFFICIAL_PROJECTS_API_KEY` and `NOTEBOOK_OFFICIAL_PROJECTS_PUBLISH_TOKEN`
+in the target environment. The existing Notebook Blob and QStash configuration
+also handles these imports.
+
+Prepare a JSON array of the originals approved for public Notebook reading from
+Hipo Research (5) and Financial (15). Each entry has `projectKey` (`research` or
+`financial`), `hipoSourceId`, `file` (relative to the manifest), `mimeType`, and
+the original `sha256`. Run the following with the target `NOTEBOOK_PUBLIC_URL`,
+publish token, and `BLOB_READ_WRITE_TOKEN` in the script environment.
+
+```bash
+node scripts/import-official-projects.mjs stage path/to/manifest.json
+node scripts/import-official-projects.mjs publish
+```
+
+Re-run `stage` to check parsing progress or requeue a pending source. Publication
+requires both complete collections and their synchronized snapshots. Set
+`NOTEBOOK_OFFICIAL_PROJECTS_ENABLED=true` on the new deployment after publishing.
+Verify anonymous reading and signed-in chat in both projects before promotion.
+
 ## Dashboard Auth Integration
 
 Notebook treats Dashboard as the auth source of truth. Server-side auth calls

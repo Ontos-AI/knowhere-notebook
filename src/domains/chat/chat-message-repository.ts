@@ -31,10 +31,12 @@ type ChatMessageRepository = {
   readonly listMessagesForThreadEffect: (
     workspaceId: string,
     threadId: string,
+    officialProjectKey?: string,
   ) => Effect.Effect<ChatMessage[] | null, never, DbClient>
   readonly appendMessageToThreadEffect: (
     workspaceId: string,
     input: AppendChatMessageInput,
+    officialProjectKey?: string,
   ) => Effect.Effect<ChatMessage | null, never, DbClient>
   readonly updateMessageCitationsEffect: (
     messageId: string,
@@ -43,11 +45,12 @@ type ChatMessageRepository = {
 }
 
 const listMessagesForThreadEffect: ChatMessageRepository["listMessagesForThreadEffect"] =
-  (workspaceId: string, threadId: string) =>
+  (workspaceId: string, threadId: string, officialProjectKey?: string) =>
     Effect.gen(function* () {
       const thread = yield* chatThreadRepository.findThreadInWorkspaceEffect(
         workspaceId,
         threadId,
+        officialProjectKey,
       )
       if (!thread) return null
 
@@ -62,8 +65,9 @@ const listMessagesForThreadEffect: ChatMessageRepository["listMessagesForThreadE
     })
 
 const appendMessageToThreadEffect: ChatMessageRepository["appendMessageToThreadEffect"] =
-  (workspaceId: string, input: AppendChatMessageInput) =>
+  (workspaceId: string, input: AppendChatMessageInput, officialProjectKey?: string) =>
     Effect.gen(function* () {
+      if (officialProjectKey) return yield* appendOfficialProjectMessage(workspaceId, input, officialProjectKey)
       const thread = yield* chatThreadRepository.findThreadInWorkspaceEffect(
         workspaceId,
         input.threadId,
@@ -103,6 +107,36 @@ const appendMessageToThreadEffect: ChatMessageRepository["appendMessageToThreadE
         }),
       )
     })
+
+function appendOfficialProjectMessage(
+  workspaceId: string,
+  input: AppendChatMessageInput,
+  projectKey: string,
+): Effect.Effect<ChatMessage | null, never, DbClient> {
+  return Effect.gen(function* () {
+    const db = yield* DbClient
+    const messageId: string = crypto.randomUUID()
+    const title: string | null = input.role === "user" ? deriveChatThreadTitle(input.content) : null
+    const citations = chatCitationPersistence.normalizeCitations(input.citations)
+    const artifacts = chatCitationPersistence.normalizeArtifacts(input.artifacts)
+    yield* Effect.promise(() => db.execute(sql`
+      with active_thread as (
+        update ${chatThreads} set updated_at = now(), title = coalesce(nullif(title, ''), ${title})
+        where id = ${input.threadId}::uuid and workspace_id = ${workspaceId}::uuid
+          and official_project_key = ${projectKey} and deleted_at is null
+        returning id
+      )
+      insert into ${chatMessages} (id, thread_id, role, content, citations, artifacts, agent_trace)
+      select ${messageId}::uuid, id, ${input.role}, ${input.content},
+        ${citations ? JSON.stringify(citations) : null}::jsonb,
+        ${artifacts ? JSON.stringify(artifacts) : null}::jsonb,
+        ${input.agentTrace ? JSON.stringify(input.agentTrace) : null}::jsonb
+      from active_thread
+    `))
+    const [message] = yield* Effect.promise(() => db.select().from(chatMessages).where(eq(chatMessages.id, messageId)).limit(1))
+    return message ?? null
+  })
+}
 
 const updateMessageCitationsEffect: ChatMessageRepository["updateMessageCitationsEffect"] =
   (messageId: string, citations: CitationView[] | null) =>

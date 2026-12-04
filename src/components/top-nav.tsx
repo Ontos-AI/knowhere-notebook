@@ -7,6 +7,8 @@ import {
 } from "@/lib/posthog";
 import { ExternalLink } from "lucide-react";
 import type { ReactElement } from "react";
+import Link from "next/link";
+import { officialProjectDirectory } from "@/domains/projects/directory";
 
 export type TopNavProps = {
   dashboardUrl?: string | null;
@@ -17,6 +19,8 @@ export type TopNavProps = {
   userName?: string;
   userTierLabel?: string;
   workspaceLabel?: string;
+  showOfficialProjects?: boolean;
+  projectKey?: (typeof officialProjectDirectory.keys)[number];
 };
 
 export function TopNav({
@@ -28,6 +32,8 @@ export function TopNav({
   userName,
   userTierLabel,
   workspaceLabel = "Personal Workspace",
+  showOfficialProjects = false,
+  projectKey,
 }: TopNavProps): ReactElement {
   return (
     <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-border/70 bg-background/95 px-4 shadow-[0_8px_24px_-20px_rgba(15,23,42,0.35)] backdrop-blur-sm lg:px-6">
@@ -40,9 +46,21 @@ export function TopNav({
           orientation="vertical"
           className="mx-1 hidden h-4 lg:block"
         />
-        <span className="hidden text-sm font-medium text-foreground lg:block">
+        {!showOfficialProjects && <span className="hidden text-sm font-medium text-foreground lg:block">
           {workspaceLabel}
-        </span>
+        </span>}
+        {showOfficialProjects && (
+          <nav aria-label="Notebook projects" className="flex items-center gap-1 text-xs font-medium sm:text-sm">
+            <Link href="/" aria-current={projectKey ? undefined : "page"} className="rounded px-1.5 py-1 hover:underline aria-[current=page]:font-bold aria-[current=page]:underline">
+              Workspace
+            </Link>
+            {officialProjectDirectory.keys.map((key) => (
+              <Link key={key} href={officialProjectDirectory.getProjectPath(key)} aria-current={projectKey === key ? "page" : undefined} className="rounded px-1.5 py-1 hover:underline aria-[current=page]:font-bold aria-[current=page]:underline">
+                {officialProjectDirectory.projects[key].label}
+              </Link>
+            ))}
+          </nav>
+        )}
       </div>
       <div className="flex shrink-0 items-center gap-2 lg:gap-3">
         {dashboardUrl ? (

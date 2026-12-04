@@ -70,6 +70,21 @@ describe("proxy", () => {
     );
   });
 
+  it.each(["research", "financial"])("allows guest navigation to %s", (projectKey) => {
+    const response = proxy(new NextRequest(`http://localhost:3001/projects/${projectKey}`));
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it.each(["/api/projects/publish", "/api/chat?project=research"])("lets %s enforce its credential check", (path) => {
+    const response = proxy(new NextRequest(`http://localhost:3001${path}`, { method: "POST" }));
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it.each(["/projects/private", "/api/chat", "/api/chat?project=private"])("keeps %s behind the login redirect", (path) => {
+    const response = proxy(new NextRequest(`http://localhost:3001${path}`));
+    expect(response.headers.get("location")).toBe("http://localhost:3001/login");
+  });
+
   it("allows anonymous parsed-sync workflow callbacks", () => {
     const response = proxy(
       new NextRequest("http://localhost:3001/api/sources/parsed-sync", {

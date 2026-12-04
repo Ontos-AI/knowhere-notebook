@@ -52,9 +52,12 @@ import type {
 import type { AnalyticsContext } from "@/lib/posthog";
 
 export type SourcesPanelProps = {
+  readonly isReadOnly?: boolean;
+  readonly hideLibrary?: boolean;
   readonly isNarrow?: boolean;
   readonly addingLibrarySourceIds?: readonly string[];
   readonly isLibraryOpen?: boolean;
+  readonly isMemoryOpen?: boolean;
   readonly officialLibrarySources?: readonly OfficialLibrarySourceView[];
   sources: SourceView[];
   onSourceUploaded?: (source: SourceView) => void;
@@ -64,6 +67,7 @@ export type SourcesPanelProps = {
   onArchiveSource?: (sourceId: string) => void;
   onRetrySource?: (sourceId: string) => void;
   onLibraryOpen?: () => void;
+  onMemoryOpen?: () => void;
   folders?: readonly FolderView[];
   currentFolderId?: string | null;
   creatingFolder?: boolean;
@@ -92,8 +96,11 @@ type SourcePageState = {
 };
 
 export function SourcesPanel({
+  isReadOnly = false,
+  hideLibrary = false,
   isNarrow = false,
   isLibraryOpen = false,
+  isMemoryOpen = false,
   sources = [],
   onSourceUploaded,
   selectedSourceId = null,
@@ -102,6 +109,7 @@ export function SourcesPanel({
   onArchiveSource,
   onRetrySource,
   onLibraryOpen,
+  onMemoryOpen,
   folders = [],
   currentFolderId = null,
   creatingFolder = false,
@@ -302,7 +310,7 @@ export function SourcesPanel({
       </Dialog>
 
       <div className={`border-b border-border/70 ${isNarrow ? "p-2" : "p-4"}`}>
-        {onLoginClick ? (
+        {isReadOnly ? null : onLoginClick ? (
           <Button
             onClick={onLoginClick}
             size="sm"
@@ -346,7 +354,7 @@ export function SourcesPanel({
             sourceCountSnapshot={sourceCountSnapshot}
           />
         )}
-        {onCreateFolder && !onLoginClick ? (
+        {onCreateFolder && !onLoginClick && !isReadOnly ? (
           <Button
             type="button"
             variant="outline"
@@ -372,7 +380,7 @@ export function SourcesPanel({
             <h3 className="truncate text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
               Sources
             </h3>
-            <button
+            {!hideLibrary && <button
               type="button"
               onClick={onLibraryOpen}
               className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border/80 bg-background text-[11px] font-semibold text-foreground shadow-xs hover:bg-muted ${
@@ -385,7 +393,20 @@ export function SourcesPanel({
             >
               <BookOpen className="size-3.5" />
               {isNarrow ? null : "open library"}
-            </button>
+            </button>}
+            {!isReadOnly && <button
+              type="button"
+              onClick={onMemoryOpen}
+              className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border/80 bg-background text-[11px] font-semibold text-foreground shadow-xs hover:bg-muted ${
+                isNarrow ? "w-8 justify-center px-0" : "px-2"
+              } ${
+                isMemoryOpen ? "border-primary/40 bg-primary/5 text-primary" : ""
+              }`}
+              aria-label="Open memory documents"
+              title="Open memory documents"
+            >
+              {isNarrow ? "M" : "memory"}
+            </button>}
           </div>
           {onOpenFolder ? (
             <FolderBreadcrumb

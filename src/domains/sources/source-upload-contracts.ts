@@ -52,4 +52,5 @@ export type UploadKnowhereClient = {
 export type UploadSourceDependencies = {
   repository: UploadSourceRepository
   knowhere: UploadKnowhereClient
+  namespace?: string
 }

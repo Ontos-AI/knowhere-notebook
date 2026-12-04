@@ -33,10 +33,11 @@ type ChatThreadService = {
   readonly findInWorkspace: (
     workspaceId: string,
     threadId: string,
+    officialProjectKey?: string,
   ) => Promise<ChatThread | null>
-  readonly listForWorkspace: (workspaceId: string) => Promise<ChatThread[]>
-  readonly create: (workspaceId: string) => Promise<ChatThread>
-  readonly ensureDefault: (workspaceId: string) => Promise<ChatThread>
+  readonly listForWorkspace: (workspaceId: string, officialProjectKey?: string) => Promise<ChatThread[]>
+  readonly create: (workspaceId: string, officialProjectKey?: string) => Promise<ChatThread>
+  readonly ensureDefault: (workspaceId: string, officialProjectKey?: string) => Promise<ChatThread>
   readonly ensureDemo: (
     workspaceId: string,
     catalog: DemoCatalog,
@@ -44,14 +45,17 @@ type ChatThreadService = {
   readonly listMessages: (
     workspaceId: string,
     threadId: string,
+    officialProjectKey?: string,
   ) => Promise<ChatMessage[] | null>
   readonly softDelete: (
     workspaceId: string,
     threadId: string,
+    officialProjectKey?: string,
   ) => Promise<boolean>
   readonly appendMessage: (
     workspaceId: string,
     input: AppendMessageInput,
+    officialProjectKey?: string,
   ) => Promise<ChatMessage | null>
 }
 
@@ -60,26 +64,29 @@ const seededDemoChatKey = "knowhere-demo-chat"
 const findInWorkspace: ChatThreadService["findInWorkspace"] = (
   workspaceId: string,
   threadId: string,
+  officialProjectKey?: string,
 ) =>
   databaseRuntime.runPromise(
-    chatRepository.findThreadInWorkspaceEffect(workspaceId, threadId),
+    chatRepository.findThreadInWorkspaceEffect(workspaceId, threadId, officialProjectKey),
   )
 
 const listForWorkspace: ChatThreadService["listForWorkspace"] = (
   workspaceId: string,
+  officialProjectKey?: string,
 ) =>
   databaseRuntime.runPromise(
-    chatRepository.listThreadsForWorkspaceEffect(workspaceId),
+    chatRepository.listThreadsForWorkspaceEffect(workspaceId, officialProjectKey),
   )
 
-const create: ChatThreadService["create"] = (workspaceId: string) =>
-  databaseRuntime.runPromise(chatRepository.createThreadEffect(workspaceId))
+const create: ChatThreadService["create"] = (workspaceId: string, officialProjectKey?: string) =>
+  databaseRuntime.runPromise(chatRepository.createThreadEffect(workspaceId, officialProjectKey))
 
 const ensureDefault: ChatThreadService["ensureDefault"] = (
   workspaceId: string,
+  officialProjectKey?: string,
 ) =>
   databaseRuntime.runPromise(
-    chatRepository.ensureDefaultThreadEffect(workspaceId),
+    chatRepository.ensureDefaultThreadEffect(workspaceId, officialProjectKey),
   )
 
 const ensureDemo: ChatThreadService["ensureDemo"] = (
@@ -102,25 +109,28 @@ const ensureDemo: ChatThreadService["ensureDemo"] = (
 const listMessages: ChatThreadService["listMessages"] = (
   workspaceId: string,
   threadId: string,
+  officialProjectKey?: string,
 ) =>
   databaseRuntime.runPromise(
-    chatRepository.listMessagesForThreadEffect(workspaceId, threadId),
+    chatRepository.listMessagesForThreadEffect(workspaceId, threadId, officialProjectKey),
   )
 
 const softDelete: ChatThreadService["softDelete"] = (
   workspaceId: string,
   threadId: string,
+  officialProjectKey?: string,
 ) =>
   databaseRuntime.runPromise(
-    chatRepository.softDeleteThreadEffect(workspaceId, threadId),
+    chatRepository.softDeleteThreadEffect(workspaceId, threadId, officialProjectKey),
   )
 
 const appendMessage: ChatThreadService["appendMessage"] = (
   workspaceId: string,
   input: AppendMessageInput,
+  officialProjectKey?: string,
 ) =>
   databaseRuntime.runPromise(
-    chatRepository.appendMessageToThreadEffect(workspaceId, input),
+    chatRepository.appendMessageToThreadEffect(workspaceId, input, officialProjectKey),
   )
 
 export const chatThreadService: ChatThreadService = {

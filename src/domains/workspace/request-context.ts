@@ -75,7 +75,7 @@ const getClientForWorkspaceEffect = (workspace: Workspace) =>
     return { apiKey, client }
   })
 
-const getGuestEffect = Effect.gen(function* () {
+const getGuestEffect = (callbackPath?: string) => Effect.gen(function* () {
     const dashboardOrigin =
       process.env.DASHBOARD_ORIGIN ?? "http://localhost:3000"
     const dashboardLoginURL = `${dashboardOrigin}/login`
@@ -85,7 +85,7 @@ const getGuestEffect = Effect.gen(function* () {
       authURLs.resolveNotebookPublicURLFromHeaders(headersList)
     const loginUrl = authURLs.buildDashboardLoginURL(
       dashboardLoginURL,
-      notebookPublicURL,
+      callbackPath ? new URL(callbackPath, notebookPublicURL).href : notebookPublicURL,
     )
 
     return { loginUrl }
@@ -114,8 +114,8 @@ async function getClientForWorkspace(
   return Effect.runPromise(getClientForWorkspaceEffect(workspace))
 }
 
-async function getGuest(): Promise<GuestNotebookContext> {
-  return Effect.runPromise(getGuestEffect)
+async function getGuest(callbackPath?: string): Promise<GuestNotebookContext> {
+  return Effect.runPromise(getGuestEffect(callbackPath))
 }
 
 export const notebookRequestContext = {

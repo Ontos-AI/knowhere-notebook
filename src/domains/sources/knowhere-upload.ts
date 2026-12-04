@@ -51,7 +51,7 @@ export const uploadSourceToKnowhereEffect = (
           deps.knowhere.jobs.create({
             sourceType: "file",
             fileName: validation.title,
-            namespace: getUploadNamespace(),
+            namespace: deps.namespace ?? getUploadNamespace(),
             documentMetadata: createNotebookDocumentMetadata({
               title: validation.title,
               mimeType: validation.mimeType,
@@ -120,7 +120,7 @@ export const uploadSourceBlobToKnowhereEffect = (
           sourceType: "url",
           sourceUrl: input.url,
           fileName: validation.title,
-          namespace: getUploadNamespace(),
+          namespace: deps.namespace ?? getUploadNamespace(),
           documentMetadata: createNotebookDocumentMetadata({
             title: validation.title,
             mimeType: validation.mimeType,

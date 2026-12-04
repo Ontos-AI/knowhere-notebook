@@ -23,6 +23,7 @@ import {
   type AnalyticsContext,
 } from "@/lib/posthog"
 import { workspaceClient } from "@/domains/workspace/client"
+import type { officialProjectDirectory } from "@/domains/projects/directory"
 import type {
   ChatMessageView,
   ChatThreadView,
@@ -42,6 +43,9 @@ export const DESKTOP_PANEL_MIN_WIDTHS =
   workspaceShellState.minimumDesktopPanelWidths
 
 export type WorkspaceShellProps = {
+  projectKey?: (typeof officialProjectDirectory.keys)[number]
+  showOfficialProjects?: boolean
+  statusMessage?: string
   user?: {
     id: string
     name: string | null
@@ -57,6 +61,7 @@ export type WorkspaceShellProps = {
   chatThreads?: ChatThreadView[]
   activeChatThreadId?: string | null
   chatMessages?: ChatMessageView[]
+  citationSources?: SourceView[]
   chunkViewDocumentId?: string | null
   dashboardUrl?: string
   initialPrefetchedChunksBySourceId?: Record<string, ParsedChunkView[]>
@@ -88,12 +93,16 @@ function WorkspaceShellContent({
   chatThreads: initialChatThreads,
   activeChatThreadId,
   chatMessages: initialChatMessages,
+  citationSources: initialCitationSources,
   chunkViewDocumentId,
   dashboardUrl,
   workspace,
   initialPrefetchedChunksBySourceId,
   isGuest = false,
   loginUrl,
+  projectKey,
+  showOfficialProjects = false,
+  statusMessage,
 }: WorkspaceShellProps): ReactElement {
   const [mobilePanel, setMobilePanel] = useState<PanelId>(
     isGuest ? "content" : "chat",
@@ -104,10 +113,11 @@ function WorkspaceShellContent({
     initialSelectedDocumentId: chunkViewDocumentId ?? null,
     initialSources: initialSources ?? [],
     isGuest,
+    hasFixedSources: Boolean(projectKey),
   })
   const folderWorkflow = useWorkspaceFolderWorkflow({
     initialFolders: initialFolders ?? [],
-    isGuest,
+    isGuest: isGuest || Boolean(projectKey),
     onSourceMoved: sourceWorkflow.handleSourceMoved,
   })
   const analyticsContext = useMemo<AnalyticsContext>(
@@ -119,6 +129,17 @@ function WorkspaceShellContent({
     }),
     [isGuest, user?.id, workspace?.id, workspace?.namespace],
   )
+  const chatWorkflow = useWorkspaceChatWorkflow({
+    activeChatThreadId: activeChatThreadId ?? null,
+    analyticsContext,
+    initialChatMessages: initialChatMessages ?? [],
+    initialChatThreads: initialChatThreads ?? [],
+    initialCitationSources: initialCitationSources ?? [],
+    isGuest,
+    projectKey,
+    sources: sourceWorkflow.sources,
+    currentFolderId: folderWorkflow.currentFolderId,
+  })
   const citationFocus = useWorkspaceCitationFocus({
     fetchChunks: workspaceClient.fetchChunks,
     initialPrefetchedChunksBySourceId:
@@ -126,16 +147,7 @@ function WorkspaceShellContent({
     onSelectSource: handleCitationSourceSelected,
     selectedSourceId: sourceWorkflow.selectedSourceId,
     sources: sourceWorkflow.sources,
-  })
-  const chatWorkflow = useWorkspaceChatWorkflow({
-    activeChatThreadId: activeChatThreadId ?? null,
-    analyticsContext,
-    initialChatMessages: initialChatMessages ?? [],
-    initialChatThreads: initialChatThreads ?? [],
-    isGuest,
-    onSourcesMaterialized: sourceWorkflow.handleSourcesMaterialized,
-    sources: sourceWorkflow.sources,
-    currentFolderId: folderWorkflow.currentFolderId,
+    citationSources: chatWorkflow.citationSources,
   })
   const {
     desktopPanelWidths,
@@ -167,15 +179,15 @@ function WorkspaceShellContent({
   async function handleOfficialLibrarySourceAdd(
     demoSourceId: string,
   ): Promise<void> {
-    const didMaterialize =
-      await sourceWorkflow.handleOfficialLibrarySourceAdd(demoSourceId)
-    if (didMaterialize) {
-      await chatWorkflow.handleRefreshActiveChatThread()
-    }
+    await sourceWorkflow.handleOfficialLibrarySourceAdd(demoSourceId)
   }
 
   function handleLibraryOpen(): void {
     setContentView("library")
+  }
+
+  function handleMemoryOpen(): void {
+    setContentView("memory")
   }
 
   function handleLibraryBack(): void {
@@ -238,6 +250,9 @@ function WorkspaceShellContent({
       contentView={contentView}
       isCreatingThread={chatWorkflow.isCreatingThread}
       isGuest={isGuest}
+      projectKey={projectKey}
+      showOfficialProjects={showOfficialProjects}
+      statusMessage={statusMessage}
       isSelectedAllChunksLoading={citationFocus.isSelectedAllChunksLoading}
       isSelectedChunksLoading={citationFocus.isSelectedChunksLoading}
       isSelectedChunksLoadingMore={citationFocus.isSelectedChunksLoadingMore}
@@ -279,6 +294,7 @@ function WorkspaceShellContent({
       onLoginClick={redirectToLogin}
       onLibraryBack={handleLibraryBack}
       onLibraryOpen={handleLibraryOpen}
+      onMemoryOpen={handleMemoryOpen}
       onMobilePanelChange={setMobilePanel}
       onSelectChatThread={chatWorkflow.handleSelectChatThread}
       onSourceSelected={handleSourceSelected}
